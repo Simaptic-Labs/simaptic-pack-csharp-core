@@ -1,0 +1,99 @@
+# Upstream provenance for vendored C# library source under pack/module_source/csharp/.
+# Each library is the tree of the submodule commit Empire-Compiler v3.0.0-beta.1 (c9b8b6e3567c) pins,
+# minus `excluded` binaries (the engine reads only *.cs from a library; reference
+# assemblies and embedded resources come from its own Data/ directories).
+
+sources:
+  CS_COFFLoader:
+    author: BC Security
+    commit: 1ac2f374dd0a3697eef9801d8cf8925c1b54ec23
+    differs: []
+    excluded: []
+    license: none
+    path: ''
+    repo: https://github.com/BC-SECURITY/CS_COFFLoader
+  DotNetStratumMiner:
+    author: BC Security
+    commit: 5c485879a51d820e983c4474c996e7ff04905c7d
+    differs: []
+    excluded:
+    - Replicon.Cryptography.SCrypt.dll
+    license: none
+    path: ''
+    repo: https://github.com/BC-SECURITY/DotNetStratumMiner
+  Moriarty:
+    author: BC Security
+    commit: a05230925f5ddd4bf85a7227c8ef636fb901cc53
+    differs: []
+    excluded: []
+    license: GPL-3.0
+    path: ''
+    repo: https://github.com/BC-SECURITY/Moriarty
+  NVNC:
+    author: BC Security (NVNC fork)
+    commit: 72877a5d7d81a1a3073c9b02566116a3ff5d809f
+    differs: []
+    excluded: []
+    license: GPL-3.0
+    path: ''
+    repo: https://github.com/BC-SECURITY/NVNC
+  ProcessInjection:
+    author: Chirag Savla (3xpl01tc0d3r)
+    commit: 361488902f3d3e2d1b073ee70a0a7efb0782e18a
+    differs: []
+    excluded: []
+    license: GPL-3.0
+    path: ''
+    repo: https://github.com/3xpl01tc0d3r/ProcessInjection
+  SharpHound:
+    author: SpecterOps
+    commit: 48d7c8f1ea7ba967bc05207337b00058167cebee
+    differs: []
+    excluded: []
+    license: GPL-3.0
+    path: ''
+    repo: https://github.com/SpecterOps/SharpHound
+  SharpSC:
+    author: Dwight Hohnstein (djhohnstein)
+    commit: adbbc7fb8be7087c18a1701ca6e906ad5e141f27
+    differs: []
+    excluded: []
+    license: none
+    path: ''
+    repo: https://github.com/djhohnstein/SharpSC
+  SharpSploit:
+    author: Ryan Cobb (cobbr)
+    commit: 4bf3d2aa44d73b674867a1d28cc90a3bd54f100f
+    differs: []
+    excluded:
+    - SharpSploit/References/net35/System.DirectoryServices.dll
+    - SharpSploit/References/net35/System.IdentityModel.dll
+    - SharpSploit/References/net35/System.Management.Automation.dll
+    - SharpSploit/References/net35/System.Management.dll
+    - SharpSploit/References/net35/mscorlib.dll
+    - SharpSploit/References/net40/System.DirectoryServices.dll
+    - SharpSploit/References/net40/System.IdentityModel.dll
+    - SharpSploit/References/net40/System.Management.Automation.dll
+    - SharpSploit/References/net40/System.Management.dll
+    - SharpSploit/References/net40/mscorlib.dll
+    - SharpSploit/Resources/powerkatz_x64.dll
+    - SharpSploit/Resources/powerkatz_x86.dll
+    license: BSD-3-Clause
+    path: ''
+    repo: https://github.com/cobbr/SharpSploit
+  SharpWMI:
+    author: Will Schroeder (GhostPack)
+    commit: 0600f57aeb4733ba6fec585388af2f1ac4483b58
+    differs: []
+    excluded: []
+    license: BSD-3-Clause
+    path: ''
+    repo: https://github.com/GhostPack/SharpWMI
+  ThreadlessInject:
+    author: Ceri Coburn (CCob), fork by Cx01N
+    commit: 0c8ea4acd90c35d5cb603aae0349af25cdc0cd58
+    differs: []
+    excluded: []
+    license: MIT
+    path: ''
+    repo: https://github.com/Cx01N/ThreadlessInject

@@ -1,0 +1,8 @@
+SharpSC has no license file upstream.
+
+Author: Dwight Hohnstein (djhohnstein)
+Upstream: https://github.com/djhohnstein/SharpSC
+Commit: adbbc7fb8be7087c18a1701ca6e906ad5e141f27
+
+This source is redistributed unmodified (binaries removed, see
+UPSTREAM.yaml `excluded`) with attribution as part of an Empire module pack.

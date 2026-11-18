@@ -1,0 +1,8 @@
+DotNetStratumMiner has no license file upstream.
+
+Author: BC Security
+Upstream: https://github.com/BC-SECURITY/DotNetStratumMiner
+Commit: 5c485879a51d820e983c4474c996e7ff04905c7d
+
+This source is redistributed unmodified (binaries removed, see
+UPSTREAM.yaml `excluded`) with attribution as part of an Empire module pack.
