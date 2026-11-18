@@ -13,3 +13,28 @@ Empire core; do not edit them by hand. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Documentation: [docs/INSTALLING.md](docs/INSTALLING.md),
 [docs/SECURITY.md](docs/SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Sources and licenses
+
+Every C# library under `pack/module_source/csharp/<lib>/` is the tree of the
+upstream commit pinned in [`UPSTREAM.yaml`](UPSTREAM.yaml) (the submodule
+commit Empire-Compiler v3.0.0-beta.1 pins), minus the upstream binaries listed
+as `excluded`. Empire compiles the modules against it with
+`--source-root pack/module_source/csharp`. Where upstream ships a license, the
+library directory carries it verbatim; where upstream has none, a `NOTICE`
+records the author and upstream URL + commit.
+
+<!-- sources:start -->
+| Source | Upstream | Commit | License |
+|---|---|---|---|
+| `pack/module_source/csharp/CS_COFFLoader` | [BC-SECURITY/CS_COFFLoader](https://github.com/BC-SECURITY/CS_COFFLoader) | [`1ac2f37`](https://github.com/BC-SECURITY/CS_COFFLoader/tree/1ac2f374dd0a3697eef9801d8cf8925c1b54ec23) | none |
+| `pack/module_source/csharp/DotNetStratumMiner` | [BC-SECURITY/DotNetStratumMiner](https://github.com/BC-SECURITY/DotNetStratumMiner) | [`5c48587`](https://github.com/BC-SECURITY/DotNetStratumMiner/tree/5c485879a51d820e983c4474c996e7ff04905c7d) | none |
+| `pack/module_source/csharp/Moriarty` | [BC-SECURITY/Moriarty](https://github.com/BC-SECURITY/Moriarty) | [`a052309`](https://github.com/BC-SECURITY/Moriarty/tree/a05230925f5ddd4bf85a7227c8ef636fb901cc53) | GPL-3.0 |
+| `pack/module_source/csharp/NVNC` | [BC-SECURITY/NVNC](https://github.com/BC-SECURITY/NVNC) | [`72877a5`](https://github.com/BC-SECURITY/NVNC/tree/72877a5d7d81a1a3073c9b02566116a3ff5d809f) | GPL-3.0 |
+| `pack/module_source/csharp/ProcessInjection` | [3xpl01tc0d3r/ProcessInjection](https://github.com/3xpl01tc0d3r/ProcessInjection) | [`3614889`](https://github.com/3xpl01tc0d3r/ProcessInjection/tree/361488902f3d3e2d1b073ee70a0a7efb0782e18a) | GPL-3.0 |
+| `pack/module_source/csharp/SharpHound` | [SpecterOps/SharpHound](https://github.com/SpecterOps/SharpHound) | [`48d7c8f`](https://github.com/SpecterOps/SharpHound/tree/48d7c8f1ea7ba967bc05207337b00058167cebee) | GPL-3.0 |
+| `pack/module_source/csharp/SharpSC` | [djhohnstein/SharpSC](https://github.com/djhohnstein/SharpSC) | [`adbbc7f`](https://github.com/djhohnstein/SharpSC/tree/adbbc7fb8be7087c18a1701ca6e906ad5e141f27) | none |
+| `pack/module_source/csharp/SharpSploit` | [cobbr/SharpSploit](https://github.com/cobbr/SharpSploit) | [`4bf3d2a`](https://github.com/cobbr/SharpSploit/tree/4bf3d2aa44d73b674867a1d28cc90a3bd54f100f) | BSD-3-Clause |
+| `pack/module_source/csharp/SharpWMI` | [GhostPack/SharpWMI](https://github.com/GhostPack/SharpWMI) | [`0600f57`](https://github.com/GhostPack/SharpWMI/tree/0600f57aeb4733ba6fec585388af2f1ac4483b58) | BSD-3-Clause |
+| `pack/module_source/csharp/ThreadlessInject` | [Cx01N/ThreadlessInject](https://github.com/Cx01N/ThreadlessInject) | [`0c8ea4a`](https://github.com/Cx01N/ThreadlessInject/tree/0c8ea4acd90c35d5cb603aae0349af25cdc0cd58) | MIT |
+<!-- sources:end -->
