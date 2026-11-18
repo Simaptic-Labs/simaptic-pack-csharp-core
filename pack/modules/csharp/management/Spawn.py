@@ -2,24 +2,19 @@ import base64
 import json
 from pathlib import Path
 
-from empire.server.common.empire import MainMenu
 from empire.server.core.exceptions import (
     ModuleExecutionException,
     ModuleValidationException,
 )
-from empire.server.core.module_models import EmpireModule
-from empire.server.core.module_service import ModuleExecutionRequest
+from empire.server.core.module_context import ModuleContext
+from empire.server.core.module_models import ModuleResult
 
 
 class Module:
     @staticmethod
-    def generate(
-        main_menu: MainMenu,
-        module: EmpireModule,
-        params: dict,
-        obfuscate: bool = False,
-        obfuscation_command: str = "",
-    ):
+    def generate(context: ModuleContext) -> ModuleResult:
+        main_menu = context.main_menu
+        params = context.params
         listener_name = params["Listener"]
         language = params["Language"].lower()
         user_agent = params["UserAgent"]
@@ -86,6 +81,7 @@ class Module:
             assembly_module.name,
             dot_net_version=dot_net_version.lower(),
             confuse=False,
+            source_roots=main_menu.modulesv2.csharp_source_roots(assembly_module),
         )
 
         filtered_params = {
@@ -96,7 +92,7 @@ class Module:
         param_json = json.dumps(filtered_params)
         base64_json = base64.b64encode(param_json.encode("utf-8")).decode("utf-8")
 
-        return ModuleExecutionRequest(
+        return ModuleResult(
             command="",
             data=f"{script_file}|,{base64_json}",
             files=[script_file],

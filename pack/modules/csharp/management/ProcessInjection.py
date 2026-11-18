@@ -6,22 +6,18 @@ except ModuleNotFoundError:
     donut = None
 
 
-from empire.server.common.empire import MainMenu
-from empire.server.core.db.base import SessionLocal
 from empire.server.core.exceptions import ModuleExecutionException
-from empire.server.core.module_models import EmpireModule
+from empire.server.core.module_context import ModuleContext
+from empire.server.core.module_models import ModuleResult
+from empire.server.core.module_service import ObfuscationSnapshot
 from empire.server.utils.donut_util import donut_create
 
 
 class Module:
     @staticmethod
-    def generate(
-        main_menu: MainMenu,
-        module: EmpireModule,
-        params: dict,
-        obfuscate: bool = False,
-        obfuscation_command: str = "",
-    ):
+    def generate(context: ModuleContext) -> ModuleResult:
+        main_menu = context.main_menu
+        params = context.params
         listener_name = params["Listener"]
         pid = params["pid"]
         user_agent = params["UserAgent"]
@@ -99,11 +95,10 @@ class Module:
             "Shellcode": f"/sc:{base64_shellcode}",
         }
 
-        with SessionLocal() as db:
-            obfuscation_config = main_menu.obfuscationv2.get_obfuscation_config(
-                db, module.language
-            )
-
         return main_menu.modulesv2.generate_script_csharp(
-            module=module, params=params_dict, obfuscation_config=obfuscation_config
+            module=context.module,
+            params=params_dict,
+            obfuscation_config=ObfuscationSnapshot(
+                enabled=context.obfuscate, command=context.obfuscation_command
+            ),
         )
