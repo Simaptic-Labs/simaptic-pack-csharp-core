@@ -1,4 +1,4 @@
-empire_pack_ci: 823d11889939d89c3df9f57e59a97231bed56e05
+empire_pack_ci: 70322f7a687ca2c802c7828a35d907153820d787
 files:
   csharp/SharpSploit/.gitattributes: 45a7cbb7d9942ba7ffce0b20bc8dbe2d1196533bc6e4bd245871d77fb1eedfdc
   csharp/SharpSploit/.gitignore: 43534508005d7424f3d647b3b748b63c588185e8398d9db6ebcacdd518dea22d
