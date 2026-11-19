@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   pack:
-    uses: BC-SECURITY/empire-pack-ci/.github/workflows/pack.yml@1d75fc4754694807084ea5a8573bd0d9d884fcf8
+    uses: BC-SECURITY/empire-pack-ci/.github/workflows/pack.yml@db4cb14fb8b1539f97fe642105a217f18d559b26
     with:
       empire-ref: v8
       release: true
