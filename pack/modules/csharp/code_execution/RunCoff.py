@@ -11,7 +11,7 @@ class Module:
     def generate(context: ModuleContext) -> ModuleResult:
         main_menu = context.main_menu
         params = context.params
-        script_file = main_menu.dotnet_compiler.serve_runcoff(
+        script_file = main_menu.modulesv2.serve_runcoff(
             obfuscate=context.obfuscate
         )
 
