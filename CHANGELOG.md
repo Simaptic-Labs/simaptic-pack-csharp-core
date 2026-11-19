@@ -5,6 +5,12 @@ All notable changes to `empire-pack-csharp-core` are documented here, in the
 [semver](https://semver.org): patch for a module fix, minor for a new module or
 option, major for a removed or renamed module or a removed option.
 
+## [1.1.0]
+
+### Changed
+
+- `RunCoff`: the module now carries its wrapper source (`csharp.Code`) and a CI-built prebuilt `RunCoff.exe` (`csharp.Prebuilt`) in place of the copy the Empire-Compiler engine used to hold.
+
 ## [1.0.0]
 
 ### Added
