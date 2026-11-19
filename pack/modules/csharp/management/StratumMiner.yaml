@@ -14,7 +14,7 @@ techniques: [T1496.001]
 background: true
 output_extension: ''
 needs_admin: false
-opsec_safe: true
+opsec_safe: false
 language: csharp
 min_language_version: ''
 options:
