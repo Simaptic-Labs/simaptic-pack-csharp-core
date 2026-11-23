@@ -27,7 +27,7 @@ records the author and upstream URL + commit.
 <!-- sources:start -->
 | Source | Upstream | Commit | License |
 |---|---|---|---|
-| `pack/module_source/csharp/CS_COFFLoader` | [BC-SECURITY/CS_COFFLoader](https://github.com/BC-SECURITY/CS_COFFLoader) | [`1ac2f37`](https://github.com/BC-SECURITY/CS_COFFLoader/tree/1ac2f374dd0a3697eef9801d8cf8925c1b54ec23) | none |
+| `pack/module_source/csharp/CS_COFFLoader` | [BC-SECURITY/CS_COFFLoader](https://github.com/BC-SECURITY/CS_COFFLoader) | [`bf1ffa8`](https://github.com/BC-SECURITY/CS_COFFLoader/tree/bf1ffa8099c5e0a9cdba1e75ed8809bc87930397) | none |
 | `pack/module_source/csharp/DotNetStratumMiner` | [BC-SECURITY/DotNetStratumMiner](https://github.com/BC-SECURITY/DotNetStratumMiner) | [`5c48587`](https://github.com/BC-SECURITY/DotNetStratumMiner/tree/5c485879a51d820e983c4474c996e7ff04905c7d) | none |
 | `pack/module_source/csharp/Moriarty` | [BC-SECURITY/Moriarty](https://github.com/BC-SECURITY/Moriarty) | [`a052309`](https://github.com/BC-SECURITY/Moriarty/tree/a05230925f5ddd4bf85a7227c8ef636fb901cc53) | GPL-3.0 |
 | `pack/module_source/csharp/NVNC` | [BC-SECURITY/NVNC](https://github.com/BC-SECURITY/NVNC) | [`72877a5`](https://github.com/BC-SECURITY/NVNC/tree/72877a5d7d81a1a3073c9b02566116a3ff5d809f) | GPL-3.0 |

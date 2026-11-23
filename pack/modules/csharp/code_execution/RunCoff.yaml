@@ -71,7 +71,10 @@ csharp:
 
                     Console.WriteLine(result);
                     string output = CoffLoader.Program.BeaconGetOutputData();
-                    Console.WriteLine(output);
+                    // Files the BOF returned (CALLBACK_FILE*/CALLBACK_SCREENSHOT) as
+                    // [EMPIRE-BOF-FILE v1] frames for the server; one WriteLine so a
+                    // background job can't split a frame across result packets.
+                    Console.WriteLine(output + CoffLoader.Program.BeaconGetFileFrames());
                 }
                 catch (Exception ex)
                 {

@@ -2,7 +2,7 @@ CS_COFFLoader has no license file upstream.
 
 Author: BC Security
 Upstream: https://github.com/BC-SECURITY/CS_COFFLoader
-Commit: 1ac2f374dd0a3697eef9801d8cf8925c1b54ec23
+Commit: bf1ffa8099c5e0a9cdba1e75ed8809bc87930397
 
 This source is redistributed unmodified (binaries removed, see
 UPSTREAM.yaml `excluded`) with attribution as part of an Empire module pack.
