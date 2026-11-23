@@ -7,7 +7,7 @@
 sources:
   CS_COFFLoader:
     author: BC Security
-    commit: bf1ffa8099c5e0a9cdba1e75ed8809bc87930397
+    commit: baacc6bce432c1bd0a3a8338a8992e4796d0e66b
     differs: []
     excluded: []
     license: none

@@ -1,5 +1,10 @@
 // Decoder tests for BeaconCallbacks.cs. Self-contained runner (no NUnit) so it builds
 // with plain mcs and runs under mono off Windows: Tests/run_tests.sh
+//
+// Not covered here: CoffParser.cs and Program.cs are not built by this run, so the
+// output buffer free and the hook's install into the function table are covered only by a live BOF run
+// on Windows (ScreenshotBOF and a download BOF, checking the returned frames decode to
+// valid files). The length-aware read and NUL strip live in ReadOutputText, tested below.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -53,7 +58,8 @@ public static class BeaconCallbacksTests
 
     static void ScreenshotBofDownloadSingleChunk()
     {
-        // ScreenshotBOF: fileId = rand() <= 0x7FFF, so the header starts 00 00 (the truncation trigger)
+        // ScreenshotBOF: fileId = rand() <= 0x7FFF, so the header starts 00 00. That NUL
+        // used to cut the C-buffer read short; this only checks the decoder handles it.
         BofFileCollector c = new BofFileCollector();
         byte[] jpg = FakeJpeg(50000);
         IsNull(c.Handle(FILE, Open(0x1234, (uint)jpg.Length, "screenshot.jpg")));
@@ -123,6 +129,9 @@ public static class BeaconCallbacksTests
         c.Handle(WRITE, Chunk(7, new byte[] { 0x42 }));
         c.Handle(CLOSE, Close(7));
         Eq("x.pfx", c.Finish()[0].Name);
+        c.Handle(FILE, Cat(BE32(8), BE32(0), Ascii("a"), new byte[] { 0 }, Ascii("b.bin")));
+        c.Handle(CLOSE, Close(8));
+        Eq("a", c.Finish()[0].Name);  // embedded NUL ends the name, as in C
     }
 
     static void ShortCloseIsPartialWithNote()
@@ -159,10 +168,78 @@ public static class BeaconCallbacksTests
         IsNull(c.Handle(FILE, Open(1, 1, "a")));  // same id reusable after Finish
     }
 
+    static void FinishResetsByteBudgetAndDroppedIds()
+    {
+        BofFileCollector c = new BofFileCollector(1);
+        c.Handle(FILE, Open(1, 1, "a"));
+        c.Handle(WRITE, Chunk(1, Ascii("A")));
+        c.Handle(CLOSE, Close(1));
+        Contains("would exceed", c.Handle(FILE, Open(2, 1, "b")));  // budget full, id 2 dropped
+        c.Finish();
+        IsNull(c.Handle(FILE, Open(2, 1, "b")));  // budget and dropped ids both reset
+        IsNull(c.Handle(WRITE, Chunk(2, Ascii("B"))));
+        IsNull(c.Handle(CLOSE, Close(2)));
+        Eq(1, c.Finish().Count);
+    }
+
+    static void ExactlyAtCapIsAccepted()
+    {
+        BofFileCollector c = new BofFileCollector(10);
+        IsNull(c.Handle(FILE, Open(1, 10, "ten.bin")));
+        IsNull(c.Handle(WRITE, Chunk(1, Ascii("0123456789"))));
+        IsNull(c.Handle(CLOSE, Close(1)));
+        Eq(1, c.Finish().Count);
+        IsNull(c.Handle(SHOT, Cat(LE32(10), FakeJpeg(10))));
+        Eq(1, c.Finish().Count);
+    }
+
+    static void OverDeclaredCloseIsPartialWithNote()
+    {
+        BofFileCollector c = new BofFileCollector();
+        c.Handle(FILE, Open(9, 2, "long.bin"));
+        c.Handle(WRITE, Chunk(9, Ascii("abc")));
+        Contains("3 of 2 bytes", c.Handle(CLOSE, Close(9)));
+        True(c.Finish()[0].Partial);
+    }
+
+    static void DroppedIdBookkeeping()
+    {
+        BofFileCollector c = new BofFileCollector(5);
+        Contains("would exceed", c.Handle(FILE, Open(1, 50, "big")));
+        Contains("opened twice", c.Handle(FILE, Open(1, 1, "again")));  // still dropped
+        IsNull(c.Handle(CLOSE, Close(1)));
+        IsNull(c.Handle(FILE, Open(1, 1, "reuse")));  // closed drop frees the id
+        c.Handle(WRITE, Chunk(1, Ascii("x")));
+        IsNull(c.Handle(CLOSE, Close(1)));
+        Eq("reuse", c.Finish()[0].Name);
+    }
+
+    static void NoteEscapesControlCharactersInNames()
+    {
+        BofFileCollector c = new BofFileCollector(1);
+        string note = c.Handle(FILE, Open(1, 50, "x\n[EMPIRE-BOF-FILE v1] {}"));
+        Contains("x\\u000a[EMPIRE-BOF-FILE v1]", note);
+        Eq(note.Length - 1, note.IndexOf('\n'));  // only the terminating newline
+    }
+
+    static void ReadOutputTextKeepsTextPastNuls()
+    {
+        byte[] raw = Ascii("ab\0cd\0");  // embedded NUL, then a strlen+1 trailing NUL
+        IntPtr p = Marshal.AllocHGlobal(raw.Length);
+        Marshal.Copy(raw, 0, p, raw.Length);
+        Eq("abcd", BeaconOutputHook.ReadOutputText(p, raw.Length));
+        Eq("", BeaconOutputHook.ReadOutputText(p, 0));
+        Marshal.FreeHGlobal(p);
+        Eq("", BeaconOutputHook.ReadOutputText(IntPtr.Zero, 4));
+    }
+
     static void ScreenshotBlob()
     {
         BofFileCollector c = new BofFileCollector();
-        byte[] jpg = FakeJpeg(807663);  // the size task 8 leaked (EF 52 0C)
+        // 807663 bytes encodes as EF 52 0C 00: a NUL in the length, as seen live. This
+        // checks the decoder reads the LE32 length; the old C-buffer truncation is not
+        // reachable from here.
+        byte[] jpg = FakeJpeg(807663);
         byte[] blob = Screenshot(jpg, 1, "Screenshot", "Coin");
         Eq((byte)0xEF, blob[0]); Eq((byte)0x52, blob[1]); Eq((byte)0x0C, blob[2]); Eq((byte)0x00, blob[3]);
         IsNull(c.Handle(SHOT, blob));
@@ -220,8 +297,8 @@ public static class BeaconCallbacksTests
     static void DefaultCapFitsDefaultListener()
     {
         // Sharpire base64s the result again, so a file costs ~16/9 of its size on
-        // the wire; 16 MiB of files is ~28.4 MiB, under the 32 MiB MaxContentLength.
-        Eq(16L * 1024 * 1024, BofFileCollector.DefaultMaxTotalBytes);
+        // the wire; that must stay under the 32 MiB MaxContentLength.
+        True(BofFileCollector.DefaultMaxTotalBytes * 16 / 9 < 32L * 1024 * 1024);
         BofFileCollector c = new BofFileCollector();
         string note = c.Handle(FILE, Open(1, 17 * 1024 * 1024, "big.dmp"));
         Contains("MaxContentLength", note);
@@ -244,12 +321,68 @@ public static class BeaconCallbacksTests
         IsNull(c.Handle(WRITE, Chunk(1, Ascii("12345678"))));
         Contains("exceeded the 10-byte limit", c.Handle(WRITE, Chunk(1, Ascii("9abc"))));
         IsNull(c.Handle(CLOSE, Close(1)));
-        Eq(0, c.Finish().Count);
-        // the dropped file's bytes no longer count against the cap
-        c.Handle(FILE, Open(2, 8, "ok.bin"));
+        // the dropped file's bytes no longer count against the cap (no Finish() in
+        // between, which would reset the total and hide a missing refund)
+        IsNull(c.Handle(FILE, Open(2, 8, "ok.bin")));
         IsNull(c.Handle(WRITE, Chunk(2, Ascii("abcdefgh"))));
         IsNull(c.Handle(CLOSE, Close(2)));
+        List<BofFile> files = c.Finish();
+        Eq(1, files.Count);
+        Eq("ok.bin", files[0].Name);
+    }
+
+    static void EveryPrefixOfAValidPacketIsHandled()
+    {
+        // Each truncation of a valid packet must come back as a note or null, never throw.
+        byte[][] packets = {
+            Open(1, 3, "a.bin"),
+            Chunk(1, Ascii("abc")),
+            Close(1),
+            Screenshot(FakeJpeg(16), 1, "t", "u"),
+        };
+        int[] types = { FILE, WRITE, CLOSE, SHOT };
+        for (int p = 0; p < packets.Length; p++)
+        {
+            for (int n = 0; n <= packets[p].Length; n++)
+            {
+                byte[] prefix = new byte[n];
+                Buffer.BlockCopy(packets[p], 0, prefix, 0, n);
+                BofFileCollector c = new BofFileCollector();
+                c.Handle(FILE, Open(1, 3, "a.bin"));  // so WRITE/CLOSE prefixes hit a known id
+                try { c.Handle(types[p], prefix); }
+                catch (Exception e) { throw new Exception("type " + types[p] + " prefix " + n + " threw " + e.GetType().Name); }
+            }
+        }
+    }
+
+    static void ScreenshotLengthOnePastEndRejected()
+    {
+        BofFileCollector c = new BofFileCollector();
+        byte[] jpg = FakeJpeg(10);
+        Contains("malformed", c.Handle(SHOT, Cat(LE32(11), jpg)));
+        IsNull(c.Handle(SHOT, Cat(LE32(10), jpg)));  // exact fit is fine
         Eq(1, c.Finish().Count);
+        // title length one past the end: image kept, title dropped
+        IsNull(c.Handle(SHOT, Cat(LE32(10), jpg, LE32(1), LE32(3), Ascii("ab"))));
+        BofFile f = c.Finish()[0];
+        Bytes(jpg, f.Data);
+        IsNull(f.Title);
+    }
+
+    static void UnclosedFileGetsNote()
+    {
+        BofFileCollector c = new BofFileCollector();
+        c.Handle(FILE, Open(11, 100, "dump.dmp"));
+        c.Handle(WRITE, Chunk(11, Ascii("MDMP")));
+        string notes;
+        List<BofFile> files = c.Finish(out notes);
+        Eq(1, files.Count);
+        Contains("dump.dmp was never closed; returning 4 of 100 bytes", notes);
+        c.Handle(FILE, Open(12, 1, "ok"));
+        c.Handle(WRITE, Chunk(12, Ascii("x")));
+        c.Handle(CLOSE, Close(12));
+        c.Finish(out notes);
+        Eq("", notes);
     }
 
     static void CapCountsScreenshots()
@@ -271,6 +404,24 @@ public static class BeaconCallbacksTests
         Eq("\n[EMPIRE-BOF-FILE v1] {\"name\":\"a\\\"b\\\\c\\u00e9.jpg\",\"kind\":\"file\",\"size\":4,\"partial\":true}\n"
             + "AAEC/w==\n[/EMPIRE-BOF-FILE]\n", s);
         Eq("", BofFileCollector.FormatFrames(new BofFile[0]));
+    }
+
+    static void FrameHeaderEscapesNewlinesAndNullFields()
+    {
+        // A newline in a name must not break the one-line header the server parses.
+        BofFile f = new BofFile();
+        f.Name = "a\nb";
+        f.Kind = "file";
+        f.Data = new byte[] { 1 };
+        Contains("{\"name\":\"a\\u000ab\",", BofFileCollector.FormatFrames(new BofFile[] { f }));
+
+        BofFile shot = new BofFile();
+        shot.Name = "screenshot.jpg";
+        shot.Kind = "screenshot";
+        shot.Data = new byte[] { 9 };
+        shot.Session = 2;
+        Contains(",\"session\":2,\"user\":null,\"title\":null}\n",
+            BofFileCollector.FormatFrames(new BofFile[] { shot }));
     }
 
     static void ScreenshotFrameCarriesMetadata()
@@ -328,6 +479,56 @@ public static class BeaconCallbacksTests
         Eq(1, files.Count);
         Bytes(new byte[] { 0xFF, 0x00, 0xD8 }, files[0].Data);
         Eq(0, BeaconOutputHook.TakeFiles().Count);
+    }
+
+    static void HookRoutesScreenshots()
+    {
+        fakeCText.Length = 0; fakeCTypes.Clear();
+        IntPtr hookPtr = BeaconOutputHook.Install(Marshal.GetFunctionPointerForDelegate(fakeC));
+        BeaconOutputHook.BeaconOutputFn hook = (BeaconOutputHook.BeaconOutputFn)Marshal.GetDelegateForFunctionPointer(hookPtr, typeof(BeaconOutputHook.BeaconOutputFn));
+        byte[] jpg = FakeJpeg(64);
+        Call(hook, SHOT, Screenshot(jpg, 1, "Screenshot", "Coin"));
+        Eq(0, fakeCTypes.Count);  // screenshot bytes never reach C
+        List<BofFile> files = BeaconOutputHook.TakeFiles();
+        Eq(1, files.Count);
+        Eq("screenshot", files[0].Kind);
+        Bytes(jpg, files[0].Data);
+    }
+
+    static BeaconOutputHook.BeaconOutputFn throwingC = ThrowingCBeaconOutput;  // static: keep alive
+    static int throwingCCalls;
+
+    static void ThrowingCBeaconOutput(int type, IntPtr data, int len)
+    {
+        throwingCCalls++;
+        throw new InvalidOperationException("boom");
+    }
+
+    static void HookNeverLetsAnExceptionEscape()
+    {
+        // Native BOF frames have no unwind info, so nothing may propagate out of the hook,
+        // including a failure while reporting the first failure.
+        throwingCCalls = 0;
+        IntPtr hookPtr = BeaconOutputHook.Install(Marshal.GetFunctionPointerForDelegate(throwingC));
+        BeaconOutputHook.BeaconOutputFn hook = (BeaconOutputHook.BeaconOutputFn)Marshal.GetDelegateForFunctionPointer(hookPtr, typeof(BeaconOutputHook.BeaconOutputFn));
+        Call(hook, 0x00, Ascii("text"));
+        Eq(2, throwingCCalls);  // the forward, then the attempt to report it
+        BeaconOutputHook.Install(Marshal.GetFunctionPointerForDelegate(fakeC));
+    }
+
+    static void HookNotesNegativeLengthFileCallback()
+    {
+        fakeCText.Length = 0; fakeCTypes.Clear();
+        IntPtr hookPtr = BeaconOutputHook.Install(Marshal.GetFunctionPointerForDelegate(fakeC));
+        BeaconOutputHook.BeaconOutputFn hook = (BeaconOutputHook.BeaconOutputFn)Marshal.GetDelegateForFunctionPointer(hookPtr, typeof(BeaconOutputHook.BeaconOutputFn));
+        IntPtr p = Marshal.AllocHGlobal(4);
+        hook(WRITE, p, -1);
+        hook(0x00, p, -1);  // text with a negative length: dropped, as the C side would mishandle it
+        Marshal.FreeHGlobal(p);
+        hook(FILE, IntPtr.Zero, 8);
+        Contains("negative length -1", fakeCText.ToString());
+        Contains("callback with NULL data", fakeCText.ToString());
+        Eq(2, fakeCTypes.Count);
     }
 
     static void InstallResetsCollector()

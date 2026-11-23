@@ -12,8 +12,7 @@ namespace CoffLoader
         public string Name;
         public string Kind;          // "file" or "screenshot"
         public byte[] Data;
-        public bool Partial;         // closed short of its declared size, or never closed
-        public long DeclaredSize;    // -1 when the callback carries no declared size
+        public bool Partial;         // byte count differs from the declared size, or never closed
         public int Session = -1;     // screenshot only
         public string User;          // screenshot only
         public string Title;         // screenshot only
@@ -29,9 +28,11 @@ namespace CoffLoader
         public const int CALLBACK_FILE_WRITE = 0x08;
         public const int CALLBACK_FILE_CLOSE = 0x09;
 
-        // A task result must fit one listener request (MaxContentLength, 32 MiB by
-        // default). Sharpire base64s the result again, so files cost ~16/9 of their
-        // size on the wire: 16 MiB of files is ~28.4 MiB, leaving room for the text.
+        // Caps the files from one RunCOFF call. A task result must fit one listener
+        // request (MaxContentLength, 32 MiB by default). Sharpire base64s the result
+        // again, so files cost ~16/9 of their size on the wire: 16 MiB of files is
+        // ~28.4 MiB. Sharpire batches every job's output into one POST, so other
+        // results in the same check-in share that headroom; this cap does not cover them.
         public const long DefaultMaxTotalBytes = 16L * 1024 * 1024;
 
         private const string CapAdvice =
@@ -82,8 +83,22 @@ namespace CoffLoader
         // Completed files plus any still open (flagged partial). Clears the collector.
         public List<BofFile> Finish()
         {
+            string notes;
+            return Finish(out notes);
+        }
+
+        // As Finish(), and notes names each file the BOF never closed ("" when none).
+        public List<BofFile> Finish(out string notes)
+        {
+            StringBuilder sb = new StringBuilder();
             foreach (KeyValuePair<uint, PendingFile> entry in open)
-                finished.Add(ToBofFile(entry.Value, true));
+            {
+                PendingFile file = entry.Value;
+                sb.Append(Note(file.Name + " was never closed; returning " + file.Buffer.Length
+                    + " of " + file.DeclaredSize + " bytes"));
+                finished.Add(ToBofFile(file, true));
+            }
+            notes = sb.ToString();
             open.Clear();
             dropped.Clear();
             List<BofFile> result = new List<BofFile>(finished);
@@ -105,8 +120,7 @@ namespace CoffLoader
             if (totalBytes + size > maxTotalBytes)
             {
                 dropped.Add(id);
-                return Note("dropping " + name + ": " + size + " bytes would exceed the "
-                    + maxTotalBytes + "-byte limit" + CapAdvice);
+                return CapNote(name + ": " + size + " bytes would exceed");
             }
             PendingFile file = new PendingFile();
             file.Name = name;
@@ -132,7 +146,7 @@ namespace CoffLoader
                 open.Remove(id);
                 dropped.Add(id);
                 totalBytes -= file.Buffer.Length;
-                return Note("dropping " + file.Name + ": exceeded the " + maxTotalBytes + "-byte limit" + CapAdvice);
+                return CapNote(file.Name + ": exceeded");
             }
             file.Buffer.Write(data, 4, chunk);
             totalBytes += chunk;
@@ -166,8 +180,7 @@ namespace CoffLoader
             if (!TryReadLE32Length(data, ref offset, out jpgLen))
                 return Note("screenshot header malformed (" + data.Length + " bytes)");
             if (totalBytes + jpgLen > maxTotalBytes)
-                return Note("dropping screenshot: " + jpgLen + " bytes would exceed the "
-                    + maxTotalBytes + "-byte limit" + CapAdvice);
+                return CapNote("screenshot: " + jpgLen + " bytes would exceed");
             byte[] jpg = new byte[jpgLen];
             Buffer.BlockCopy(data, offset, jpg, 0, jpgLen);
             offset += jpgLen;
@@ -176,7 +189,6 @@ namespace CoffLoader
             shot.Name = "screenshot.jpg";
             shot.Kind = "screenshot";
             shot.Data = jpg;
-            shot.DeclaredSize = jpgLen;
 
             // The trailer is metadata; keep the image even when it is short or malformed.
             int titleLen, userLen;
@@ -203,7 +215,6 @@ namespace CoffLoader
             file.Name = pending.Name;
             file.Kind = "file";
             file.Data = pending.Buffer.ToArray();
-            file.DeclaredSize = pending.DeclaredSize;
             file.Partial = partial;
             return file;
         }
@@ -234,19 +245,34 @@ namespace CoffLoader
 
         private static string DecodeName(byte[] data, int offset, int count)
         {
-            // BOFs pass ANSI char* names, some with a trailing NUL.
-            while (count > 0 && data[offset + count - 1] == 0)
-                count--;
+            // BOFs pass ANSI char* names, some NUL-terminated: like C, stop at the first NUL.
+            int nul = Array.IndexOf(data, (byte)0, offset, count);
+            if (nul >= 0)
+                count = nul - offset;
             return Encoding.Default.GetString(data, offset, count);
         }
 
-        private static string Note(string message)
+        private string CapNote(string what)
         {
-            return "[!] BOF file callback: " + message + "\n";
+            return Note("dropping " + what + " the " + maxTotalBytes + "-byte limit" + CapAdvice);
         }
 
-        // The framed text the Empire server extracts from RunCOFF output. The format
-        // is a contract with the server's parser; bump the version tag on any change.
+        // Names in notes are BOF-supplied; control characters are escaped so a name
+        // cannot start a new line that looks like a frame marker.
+        internal static string Note(string message)
+        {
+            StringBuilder sb = new StringBuilder("[!] BOF file callback: ");
+            foreach (char c in message)
+            {
+                if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4"));
+                else sb.Append(c);
+            }
+            return sb.Append('\n').ToString();
+        }
+
+        // The framed text Program.BeaconGetFileFrames() returns after the BOF's text
+        // output. The format is a contract with the Empire server's parser; bump the
+        // version tag on any change.
         public const string FrameStart = "[EMPIRE-BOF-FILE v1] ";
         public const string FrameEnd = "[/EMPIRE-BOF-FILE]";
 
@@ -315,20 +341,62 @@ namespace CoffLoader
             return collector.Finish();
         }
 
+        public static List<BofFile> TakeFiles(out string notes)
+        {
+            return collector.Finish(out notes);
+        }
+
+        // Called from native BOF code. A managed exception must not unwind through BOF
+        // frames (they have no unwind info), so the body never lets one escape.
+        // Limits: an AccessViolationException from Marshal.Copy is a corrupted-state
+        // exception and is not caught here, and a ThreadAbortException re-raises at the
+        // end of the catch.
         private static void Hook(int type, IntPtr data, int len)
         {
-            if (data == IntPtr.Zero || len < 0)
-                return;
-            if (!BofFileCollector.IsFileCallback(type))
+            try
             {
-                cOutput(type, data, len);
-                return;
+                if (data == IntPtr.Zero || len < 0)
+                {
+                    // Text goes the C side's way (it ignores NULL); a file callback gets a note.
+                    if (BofFileCollector.IsFileCallback(type))
+                        WriteText(BofFileCollector.Note("dropped a type 0x" + type.ToString("x")
+                            + " callback with " + (data == IntPtr.Zero ? "NULL data" : "negative length " + len)));
+                    return;
+                }
+                if (!BofFileCollector.IsFileCallback(type))
+                {
+                    cOutput(type, data, len);
+                    return;
+                }
+                byte[] bytes = new byte[len];
+                Marshal.Copy(data, bytes, 0, len);
+                string note = collector.Handle(type, bytes);
+                if (note != null)
+                    WriteText(note);
             }
+            catch (Exception e)
+            {
+                try
+                {
+                    WriteText(BofFileCollector.Note("dropped a type 0x" + type.ToString("x")
+                        + " callback of " + len + " bytes: " + e.GetType().Name + ": " + e.Message));
+                }
+                catch (Exception)
+                {
+                    // Nothing left to report through; swallowing is the only safe option.
+                }
+            }
+        }
+
+        // The C output buffer as text. Read by length so an embedded NUL does not cut it
+        // short; NULs themselves are then dropped (BOFs that send strlen+1 bytes leave one).
+        public static string ReadOutputText(IntPtr data, int len)
+        {
+            if (data == IntPtr.Zero || len <= 0)
+                return "";
             byte[] bytes = new byte[len];
             Marshal.Copy(data, bytes, 0, len);
-            string note = collector.Handle(type, bytes);
-            if (note != null)
-                WriteText(note);
+            return Encoding.Default.GetString(bytes).Replace("\0", "");
         }
 
         private static void WriteText(string text)

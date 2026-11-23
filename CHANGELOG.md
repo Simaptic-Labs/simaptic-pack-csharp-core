@@ -9,7 +9,7 @@ option, major for a removed or renamed module or a removed option.
 
 ### Changed
 
-- `RunCoff`: BOFs can now return files. CS_COFFLoader is updated to BC-SECURITY/CS_COFFLoader@bf1ffa8, whose managed `BeaconOutput` hook collects `CALLBACK_FILE*`/`CALLBACK_SCREENSHOT` callbacks (previously cut off at their first zero byte), and the wrapper appends them to the task output as `[EMPIRE-BOF-FILE v1]` frames that Empire saves as task downloads. Returned files are capped at 16 MiB per task. Needs an Empire v8 server with BOF file-frame extraction (BC-SECURITY/Empire-Sponsors#1831); on an older server the frames show as base64 text in the task output, up to ~21 MiB per task.
+- `RunCoff`: BOFs can now return files. CS_COFFLoader is updated to BC-SECURITY/CS_COFFLoader@baacc6b, whose managed `BeaconOutput` hook collects `CALLBACK_FILE*`/`CALLBACK_SCREENSHOT` callbacks (previously cut off at their first zero byte), and the wrapper appends them to the task output as `[EMPIRE-BOF-FILE v1]` frames that Empire saves as task downloads. Returned files are capped at 16 MiB per task. Needs an Empire v8 server with BOF file-frame extraction (BC-SECURITY/Empire-Sponsors#1831); on an older server the frames show as base64 text in the task output, up to ~21 MiB per task.
 
 ## [1.1.1]
 
