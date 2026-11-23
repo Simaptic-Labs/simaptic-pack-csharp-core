@@ -1,5 +1,6 @@
 # Upstream provenance for vendored C# library source under pack/module_source/csharp/.
-# Each library is the tree of the submodule commit Empire-Compiler v3.0.0-beta.1 (c9b8b6e3567c) pins,
+# Each library is the tree of its pinned upstream `commit`: the submodule commit Empire-Compiler
+# v3.0.0-beta.1 (c9b8b6e3567c) pins, unless updated since (see CHANGELOG.md),
 # minus `excluded` binaries (the engine reads only *.cs from a library; reference
 # assemblies and embedded resources come from its own Data/ directories).
 

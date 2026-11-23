@@ -71,10 +71,19 @@ csharp:
 
                     Console.WriteLine(result);
                     string output = CoffLoader.Program.BeaconGetOutputData();
+                    Console.WriteLine(output);
                     // Files the BOF returned (CALLBACK_FILE*/CALLBACK_SCREENSHOT) as
-                    // [EMPIRE-BOF-FILE v1] frames for the server; one WriteLine so a
-                    // background job can't split a frame across result packets.
-                    Console.WriteLine(output + CoffLoader.Program.BeaconGetFileFrames());
+                    // [EMPIRE-BOF-FILE v1] frames. They must be the last output: the
+                    // server only parses the trailing block. Encoded separately so a
+                    // failure here can't lose the text above.
+                    try
+                    {
+                        Console.Write(CoffLoader.Program.BeaconGetFileFrames());
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("[!] BOF files were collected but could not be encoded: " + ex.Message);
+                    }
                 }
                 catch (Exception ex)
                 {
