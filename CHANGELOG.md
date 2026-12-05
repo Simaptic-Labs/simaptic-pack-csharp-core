@@ -5,6 +5,12 @@ All notable changes to `empire-pack-csharp-core` are documented here, in the
 [semver](https://semver.org): patch for a module fix, minor for a new module or
 option, major for a removed or renamed module or a removed option.
 
+## [1.2.1]
+
+### Changed
+
+- `ProcessInjection` description refers to the `multi_payload` stager instead of `multi_launcher`, following the core rename.
+
 ## [1.2.0]
 
 ### Changed
