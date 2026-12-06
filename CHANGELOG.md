@@ -9,7 +9,7 @@ option, major for a removed or renamed module or a removed option.
 
 ### Changed
 
-- `ProcessInjection` description refers to the `multi_payload` stager instead of `multi_launcher`, following the core rename.
+- `ProcessInjection` description refers to the `multi_payload` stager instead of `multi_launcher`, following the core rename. Documentation only; no behavior change.
 
 ## [1.2.0]
 
