@@ -10,7 +10,7 @@ Moriarty is a comprehensive .NET tool that extends the functionality of [Watson]
 First, clone the Moriarty repository to your local machine using Git:
 
 ```bash
-git clone https://github.com/BC-SECURITY/Moriarty.git
+git clone https://github.com/Simaptic-Labs/Moriarty.git
 ```
 
 ### Building the Project

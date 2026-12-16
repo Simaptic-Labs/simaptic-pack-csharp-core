@@ -12,7 +12,7 @@ sources:
     excluded: []
     license: none
     path: ''
-    repo: https://github.com/BC-SECURITY/CS_COFFLoader
+    repo: https://github.com/Simaptic-Labs/CS_COFFLoader
   DotNetStratumMiner:
     author: BC Security
     commit: 5c485879a51d820e983c4474c996e7ff04905c7d
@@ -21,7 +21,7 @@ sources:
     - Replicon.Cryptography.SCrypt.dll
     license: none
     path: ''
-    repo: https://github.com/BC-SECURITY/DotNetStratumMiner
+    repo: https://github.com/Simaptic-Labs/DotNetStratumMiner
   Moriarty:
     author: BC Security
     commit: a05230925f5ddd4bf85a7227c8ef636fb901cc53
@@ -29,7 +29,7 @@ sources:
     excluded: []
     license: GPL-3.0
     path: ''
-    repo: https://github.com/BC-SECURITY/Moriarty
+    repo: https://github.com/Simaptic-Labs/Moriarty
   NVNC:
     author: BC Security (NVNC fork)
     commit: 72877a5d7d81a1a3073c9b02566116a3ff5d809f
@@ -37,7 +37,7 @@ sources:
     excluded: []
     license: GPL-3.0
     path: ''
-    repo: https://github.com/BC-SECURITY/NVNC
+    repo: https://github.com/Simaptic-Labs/NVNC
   ProcessInjection:
     author: Chirag Savla (3xpl01tc0d3r)
     commit: 361488902f3d3e2d1b073ee70a0a7efb0782e18a

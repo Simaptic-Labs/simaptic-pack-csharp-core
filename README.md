@@ -1,4 +1,4 @@
-# empire-pack-csharp-core
+# simaptic-pack-csharp-core
 
 BC Security C# modules
 
@@ -27,10 +27,10 @@ records the author and upstream URL + commit.
 <!-- sources:start -->
 | Source | Upstream | Commit | License |
 |---|---|---|---|
-| `pack/module_source/csharp/CS_COFFLoader` | [BC-SECURITY/CS_COFFLoader](https://github.com/BC-SECURITY/CS_COFFLoader) | [`baacc6b`](https://github.com/BC-SECURITY/CS_COFFLoader/tree/baacc6bce432c1bd0a3a8338a8992e4796d0e66b) | none |
-| `pack/module_source/csharp/DotNetStratumMiner` | [BC-SECURITY/DotNetStratumMiner](https://github.com/BC-SECURITY/DotNetStratumMiner) | [`5c48587`](https://github.com/BC-SECURITY/DotNetStratumMiner/tree/5c485879a51d820e983c4474c996e7ff04905c7d) | none |
-| `pack/module_source/csharp/Moriarty` | [BC-SECURITY/Moriarty](https://github.com/BC-SECURITY/Moriarty) | [`a052309`](https://github.com/BC-SECURITY/Moriarty/tree/a05230925f5ddd4bf85a7227c8ef636fb901cc53) | GPL-3.0 |
-| `pack/module_source/csharp/NVNC` | [BC-SECURITY/NVNC](https://github.com/BC-SECURITY/NVNC) | [`72877a5`](https://github.com/BC-SECURITY/NVNC/tree/72877a5d7d81a1a3073c9b02566116a3ff5d809f) | GPL-3.0 |
+| `pack/module_source/csharp/CS_COFFLoader` | [Simaptic-Labs/CS_COFFLoader](https://github.com/Simaptic-Labs/CS_COFFLoader) | [`baacc6b`](https://github.com/Simaptic-Labs/CS_COFFLoader/tree/baacc6bce432c1bd0a3a8338a8992e4796d0e66b) | none |
+| `pack/module_source/csharp/DotNetStratumMiner` | [Simaptic-Labs/DotNetStratumMiner](https://github.com/Simaptic-Labs/DotNetStratumMiner) | [`5c48587`](https://github.com/Simaptic-Labs/DotNetStratumMiner/tree/5c485879a51d820e983c4474c996e7ff04905c7d) | none |
+| `pack/module_source/csharp/Moriarty` | [Simaptic-Labs/Moriarty](https://github.com/Simaptic-Labs/Moriarty) | [`a052309`](https://github.com/Simaptic-Labs/Moriarty/tree/a05230925f5ddd4bf85a7227c8ef636fb901cc53) | GPL-3.0 |
+| `pack/module_source/csharp/NVNC` | [Simaptic-Labs/NVNC](https://github.com/Simaptic-Labs/NVNC) | [`72877a5`](https://github.com/Simaptic-Labs/NVNC/tree/72877a5d7d81a1a3073c9b02566116a3ff5d809f) | GPL-3.0 |
 | `pack/module_source/csharp/ProcessInjection` | [3xpl01tc0d3r/ProcessInjection](https://github.com/3xpl01tc0d3r/ProcessInjection) | [`3614889`](https://github.com/3xpl01tc0d3r/ProcessInjection/tree/361488902f3d3e2d1b073ee70a0a7efb0782e18a) | GPL-3.0 |
 | `pack/module_source/csharp/SharpHound` | [SpecterOps/SharpHound](https://github.com/SpecterOps/SharpHound) | [`48d7c8f`](https://github.com/SpecterOps/SharpHound/tree/48d7c8f1ea7ba967bc05207337b00058167cebee) | GPL-3.0 |
 | `pack/module_source/csharp/SharpSC` | [djhohnstein/SharpSC](https://github.com/djhohnstein/SharpSC) | [`adbbc7f`](https://github.com/djhohnstein/SharpSC/tree/adbbc7fb8be7087c18a1701ca6e906ad5e141f27) | none |
