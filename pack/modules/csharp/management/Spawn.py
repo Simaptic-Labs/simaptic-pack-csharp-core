@@ -2,12 +2,12 @@ import base64
 import json
 from pathlib import Path
 
-from empire.server.core.exceptions import (
+from simaptic.server.core.exceptions import (
     ModuleExecutionException,
     ModuleValidationException,
 )
-from empire.server.core.module_context import ModuleContext
-from empire.server.core.module_models import ModuleResult
+from simaptic.server.core.module_context import ModuleContext
+from simaptic.server.core.module_models import ModuleResult
 
 
 class Module:
