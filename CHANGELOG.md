@@ -5,6 +5,13 @@ All notable changes to `simaptic-pack-csharp-core` are documented here, in the
 [semver](https://semver.org): patch for a module fix, minor for a new module or
 option, major for a removed or renamed module or a removed option.
 
+## [1.2.2]
+
+### Fixed
+
+- Rename all `from empire` imports to `from simaptic` so modules load
+  correctly on Simaptic CE without the compat shim.
+
 ## [1.2.1]
 
 ### Changed
