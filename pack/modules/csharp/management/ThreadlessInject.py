@@ -1,4 +1,4 @@
-from empire.server.core.exceptions import (
+from simaptic.server.core.exceptions import (
     ModuleValidationException,
 )
 
@@ -8,11 +8,11 @@ except ModuleNotFoundError:
     donut = None
 
 
-from empire.server.common import helpers
-from empire.server.core.module_context import ModuleContext
-from empire.server.core.module_models import ModuleResult
-from empire.server.core.module_service import ObfuscationSnapshot
-from empire.server.utils.donut_util import donut_create
+from simaptic.server.common import helpers
+from simaptic.server.core.module_context import ModuleContext
+from simaptic.server.core.module_models import ModuleResult
+from simaptic.server.core.module_service import ObfuscationSnapshot
+from simaptic.server.utils.donut_util import donut_create
 
 
 class Module:
