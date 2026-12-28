@@ -47,7 +47,7 @@ options:
       - '--CollectionMethods Container'
       - '--CollectionMethods DCOnly'
 csharp:
-  UnsafeCompile: false
+  UnsafeCompile: true
   MergeReferences: true
   CompatibleDotNetVersions:
     - Net47
@@ -96,6 +96,133 @@ csharp:
       CompatibleDotNetVersions:
         - Net47
       ReferenceAssemblies: []
+      EmbeddedResources: []
+    - Name: SharpHoundCommon
+      Description: SharpHound's component libraries (SharpHoundCommonLib + SharpHoundRPC), vendored as source.
+      Location: SharpHoundCommon\
+      Language: CSharp
+      CompatibleDotNetVersions:
+        - Net47
+      ReferenceAssemblies:
+        - Name: CommandLine
+          Location: nuget/CommandLineParser/2.8.0/CommandLine.dll
+          Source:
+            NuGet: CommandLineParser@2.8.0
+            Path: lib/net461/CommandLine.dll
+          Sha256: 26af31165dbf6af3864609df7834a06404e6cfbd8905ba202e0a0bb921326d57
+          Deploy: Merge
+        - Name: ICSharpCode.SharpZipLib
+          Location: nuget/SharpZipLib/1.3.3/ICSharpCode.SharpZipLib.dll
+          Source:
+            NuGet: SharpZipLib@1.3.3
+            Path: lib/net45/ICSharpCode.SharpZipLib.dll
+          Sha256: c287e9b07a8251828f35914364c89a37db606b0c1d64457f9eb8fa2258f0dee3
+          Deploy: Merge
+        - Name: Microsoft.Bcl.AsyncInterfaces
+          Location: nuget/Microsoft.Bcl.AsyncInterfaces/8.0.0/Microsoft.Bcl.AsyncInterfaces.dll
+          Source:
+            NuGet: Microsoft.Bcl.AsyncInterfaces@8.0.0
+            Path: lib/net462/Microsoft.Bcl.AsyncInterfaces.dll
+          Sha256: 80678203bd0203a6594f4e330b22543c0de5059382bb1c9334b7868b8f31b1bc
+          Deploy: Merge
+        - Name: Microsoft.Extensions.Logging.Abstractions
+          Location: nuget/Microsoft.Extensions.Logging.Abstractions/8.0.0/Microsoft.Extensions.Logging.Abstractions.dll
+          Source:
+            NuGet: Microsoft.Extensions.Logging.Abstractions@8.0.0
+            Path: lib/net462/Microsoft.Extensions.Logging.Abstractions.dll
+          Sha256: 5907c585797617c998df0953d2a05d334a9d80f04a5c0bc20377725327e3355d
+          Deploy: Merge
+        - Name: Microsoft.Extensions.DependencyInjection.Abstractions
+          Location: nuget/Microsoft.Extensions.DependencyInjection.Abstractions/8.0.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll
+          Source:
+            NuGet: Microsoft.Extensions.DependencyInjection.Abstractions@8.0.0
+            Path: lib/net462/Microsoft.Extensions.DependencyInjection.Abstractions.dll
+          Sha256: c5a119ec89471194b505140fba13001fa05f81c4b4725b80bb63ccb4e1408c1e
+          Deploy: Merge
+        - Name: Newtonsoft.Json
+          Location: nuget/Newtonsoft.Json/13.0.1/Newtonsoft.Json.dll
+          Source:
+            NuGet: Newtonsoft.Json@13.0.1
+            Path: lib/net45/Newtonsoft.Json.dll
+          Sha256: b624949df8b0e3a6153fdfb730a7c6f4990b6592ee0d922e1788433d276610f3
+          Deploy: Merge
+        - Name: System.Threading.Channels
+          Location: nuget/System.Threading.Channels/8.0.0/System.Threading.Channels.dll
+          Source:
+            NuGet: System.Threading.Channels@8.0.0
+            Path: lib/net462/System.Threading.Channels.dll
+          Sha256: a42e45a1bb8e6528d244f8611cf1e3e731cab481a67928c1be815e635ffe8ec7
+          Deploy: Merge
+        - Name: System.Threading.Tasks.Extensions
+          Location: nuget/System.Threading.Tasks.Extensions/4.5.4/System.Threading.Tasks.Extensions.dll
+          Source:
+            NuGet: System.Threading.Tasks.Extensions@4.5.4
+            Path: lib/net461/System.Threading.Tasks.Extensions.dll
+          Sha256: 4f81ffd0dc7204db75afc35ea4291769b07c440592f28894260eea76626a23c6
+          Deploy: Merge
+        - Name: System.Memory
+          Location: nuget/System.Memory/4.5.5/System.Memory.dll
+          Source:
+            NuGet: System.Memory@4.5.5
+            Path: lib/net461/System.Memory.dll
+          Sha256: bf3fb84664f4097f1a8a9bc71a51dcf8cf1a905d4080a4d290da1730866e856f
+          Deploy: Merge
+        - Name: System.Buffers
+          Location: nuget/System.Buffers/4.5.1/System.Buffers.dll
+          Source:
+            NuGet: System.Buffers@4.5.1
+            Path: lib/net461/System.Buffers.dll
+          Sha256: accccfbe45d9f08ffeed9916e37b33e98c65be012cfff6e7fa7b67210ce1fefb
+          Deploy: Merge
+        - Name: System.Runtime.CompilerServices.Unsafe
+          Location: nuget/System.Runtime.CompilerServices.Unsafe/4.5.3/System.Runtime.CompilerServices.Unsafe.dll
+          Source:
+            NuGet: System.Runtime.CompilerServices.Unsafe@4.5.3
+            Path: lib/net461/System.Runtime.CompilerServices.Unsafe.dll
+          Sha256: 66409f670315afe8610f17a4d3a1ee52d72b6a46c544cec97544e8385f90ad74
+          Deploy: Merge
+        - Name: System.ValueTuple
+          Location: nuget/System.ValueTuple/4.5.0/System.ValueTuple.dll
+          Source:
+            NuGet: System.ValueTuple@4.5.0
+            Path: lib/net461/System.ValueTuple.dll
+          Sha256: e4774aead2793f440e0ced6c097048423d118e0b6ed238c6fe5b456acb07817f
+          Deploy: Merge
+        - Name: AntiXssLibrary
+          Location: nuget/AntiXSS/4.3.0/AntiXssLibrary.dll
+          Source:
+            NuGet: AntiXSS@4.3.0
+            Path: lib/net40/AntiXssLibrary.dll
+          Sha256: 58c22681d080b153211e30376c4bf60f1a9858de8ce940d6f8fa0a898b985e64
+          Deploy: Merge
+        - Name: HtmlSanitizationLibrary
+          Location: nuget/AntiXSS/4.3.0/HtmlSanitizationLibrary.dll
+          Source:
+            NuGet: AntiXSS@4.3.0
+            Path: lib/net40/HtmlSanitizationLibrary.dll
+          Sha256: 8307ae29529288921738db0a1f22bd3ab06b8e677207ffb899d4f2fe818da44a
+          Deploy: Merge
+        - Name: System.Runtime
+          Location: nuget/Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3/System.Runtime.dll
+          Source:
+            NuGet: Microsoft.NETFramework.ReferenceAssemblies.net472@1.0.3
+            Path: build/.NETFramework/v4.7.2/Facades/System.Runtime.dll
+          Sha256: 0db3fd1a1a59793c26d97ea989f7d347ca38a64370dcd09c893f45b7426e6e53
+          Deploy: OsProvided
+        - Name: System.Runtime.InteropServices
+          Location: nuget/Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3/System.Runtime.InteropServices.dll
+          Source:
+            NuGet: Microsoft.NETFramework.ReferenceAssemblies.net472@1.0.3
+            Path: build/.NETFramework/v4.7.2/Facades/System.Runtime.InteropServices.dll
+          Sha256: ef477238e98818a2f437b652dc5c6a0ba76f29532f2426d39262726d5617a2cc
+          Deploy: OsProvided
+        - Name: netstandard
+          Location: nuget/Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3/netstandard.dll
+          Source:
+            NuGet: Microsoft.NETFramework.ReferenceAssemblies.net472@1.0.3
+            Path: build/.NETFramework/v4.7.2/Facades/netstandard.dll
+          Sha256: 9f12554ddf1fa4ef8befabbb8616173a3bf020b7512ada39f21e746ddd1d18fc
+          Deploy: OsProvided
       EmbeddedResources: []
   ReferenceAssemblies: []
   EmbeddedResources: []
