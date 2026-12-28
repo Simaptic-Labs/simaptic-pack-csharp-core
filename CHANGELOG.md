@@ -17,6 +17,11 @@ option, major for a removed or renamed module or a removed option.
   declared as NuGet references on the module (fetched in CI, not
   committed), and `csharp.UnsafeCompile` is now `true` (the libraries use
   `Span`/`ref struct` code). No behavior change to the collector itself.
+- `SharpHound`: now requires .NET Framework 4.8 (`CompatibleDotNetVersions`
+  is `[Net48]`, was `[Net47]`). The vendored `SharpHoundCommon` libraries pull
+  in the `netstandard` facade, which ships with the framework only on 4.7.2 and
+  later; the compiler schema cannot express a 4.7.2 floor, so 4.8 is the safe
+  one it can.
 
 ## [1.2.2]
 
