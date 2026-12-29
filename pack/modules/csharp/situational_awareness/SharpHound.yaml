@@ -47,10 +47,10 @@ options:
       - '--CollectionMethods Container'
       - '--CollectionMethods DCOnly'
 csharp:
-  UnsafeCompile: false
+  UnsafeCompile: true
   MergeReferences: true
   CompatibleDotNetVersions:
-    - Net47
+    - Net48
   Code: |
     using System;
     using System.IO;
@@ -94,8 +94,118 @@ csharp:
       Location: SharpHound\src\
       Language: CSharp
       CompatibleDotNetVersions:
-        - Net47
+        - Net48
       ReferenceAssemblies: []
+      EmbeddedResources: []
+    - Name: SharpHoundCommon
+      Description: SharpHound's component libraries (SharpHoundCommonLib + SharpHoundRPC), vendored as source.
+      Location: SharpHoundCommon\
+      Language: CSharp
+      CompatibleDotNetVersions:
+        - Net48
+      ReferenceAssemblies:
+        - Name: CommandLine
+          Location: nuget/CommandLineParser/2.8.0/CommandLine.dll
+          Source:
+            NuGet: CommandLineParser@2.8.0
+            Path: lib/net461/CommandLine.dll
+          Deploy: Merge
+        - Name: ICSharpCode.SharpZipLib
+          Location: nuget/SharpZipLib/1.3.3/ICSharpCode.SharpZipLib.dll
+          Source:
+            NuGet: SharpZipLib@1.3.3
+            Path: lib/net45/ICSharpCode.SharpZipLib.dll
+          Deploy: Merge
+        - Name: Microsoft.Bcl.AsyncInterfaces
+          Location: nuget/Microsoft.Bcl.AsyncInterfaces/8.0.0/Microsoft.Bcl.AsyncInterfaces.dll
+          Source:
+            NuGet: Microsoft.Bcl.AsyncInterfaces@8.0.0
+            Path: lib/net462/Microsoft.Bcl.AsyncInterfaces.dll
+          Deploy: Merge
+        - Name: Microsoft.Extensions.Logging.Abstractions
+          Location: nuget/Microsoft.Extensions.Logging.Abstractions/8.0.0/Microsoft.Extensions.Logging.Abstractions.dll
+          Source:
+            NuGet: Microsoft.Extensions.Logging.Abstractions@8.0.0
+            Path: lib/net462/Microsoft.Extensions.Logging.Abstractions.dll
+          Deploy: Merge
+        - Name: Microsoft.Extensions.DependencyInjection.Abstractions
+          Location: nuget/Microsoft.Extensions.DependencyInjection.Abstractions/8.0.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll
+          Source:
+            NuGet: Microsoft.Extensions.DependencyInjection.Abstractions@8.0.0
+            Path: lib/net462/Microsoft.Extensions.DependencyInjection.Abstractions.dll
+          Deploy: Merge
+        - Name: Newtonsoft.Json
+          Location: nuget/Newtonsoft.Json/13.0.1/Newtonsoft.Json.dll
+          Source:
+            NuGet: Newtonsoft.Json@13.0.1
+            Path: lib/net45/Newtonsoft.Json.dll
+          Deploy: Merge
+        - Name: System.Threading.Channels
+          Location: nuget/System.Threading.Channels/8.0.0/System.Threading.Channels.dll
+          Source:
+            NuGet: System.Threading.Channels@8.0.0
+            Path: lib/net462/System.Threading.Channels.dll
+          Deploy: Merge
+        - Name: System.Threading.Tasks.Extensions
+          Location: nuget/System.Threading.Tasks.Extensions/4.5.4/System.Threading.Tasks.Extensions.dll
+          Source:
+            NuGet: System.Threading.Tasks.Extensions@4.5.4
+            Path: lib/net461/System.Threading.Tasks.Extensions.dll
+          Deploy: Merge
+        - Name: System.Memory
+          Location: nuget/System.Memory/4.5.5/System.Memory.dll
+          Source:
+            NuGet: System.Memory@4.5.5
+            Path: lib/net461/System.Memory.dll
+          Deploy: Merge
+        - Name: System.Buffers
+          Location: nuget/System.Buffers/4.5.1/System.Buffers.dll
+          Source:
+            NuGet: System.Buffers@4.5.1
+            Path: lib/net461/System.Buffers.dll
+          Deploy: Merge
+        - Name: System.Runtime.CompilerServices.Unsafe
+          Location: nuget/System.Runtime.CompilerServices.Unsafe/4.5.3/System.Runtime.CompilerServices.Unsafe.dll
+          Source:
+            NuGet: System.Runtime.CompilerServices.Unsafe@4.5.3
+            Path: lib/net461/System.Runtime.CompilerServices.Unsafe.dll
+          Deploy: Merge
+        - Name: System.ValueTuple
+          Location: nuget/System.ValueTuple/4.5.0/System.ValueTuple.dll
+          Source:
+            NuGet: System.ValueTuple@4.5.0
+            Path: lib/net461/System.ValueTuple.dll
+          Deploy: Merge
+        - Name: AntiXssLibrary
+          Location: nuget/AntiXSS/4.3.0/AntiXssLibrary.dll
+          Source:
+            NuGet: AntiXSS@4.3.0
+            Path: lib/net40/AntiXssLibrary.dll
+          Deploy: Merge
+        - Name: HtmlSanitizationLibrary
+          Location: nuget/AntiXSS/4.3.0/HtmlSanitizationLibrary.dll
+          Source:
+            NuGet: AntiXSS@4.3.0
+            Path: lib/net40/HtmlSanitizationLibrary.dll
+          Deploy: Merge
+        - Name: System.Runtime
+          Location: nuget/Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3/System.Runtime.dll
+          Source:
+            NuGet: Microsoft.NETFramework.ReferenceAssemblies.net472@1.0.3
+            Path: build/.NETFramework/v4.7.2/Facades/System.Runtime.dll
+          Deploy: OsProvided
+        - Name: System.Runtime.InteropServices
+          Location: nuget/Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3/System.Runtime.InteropServices.dll
+          Source:
+            NuGet: Microsoft.NETFramework.ReferenceAssemblies.net472@1.0.3
+            Path: build/.NETFramework/v4.7.2/Facades/System.Runtime.InteropServices.dll
+          Deploy: OsProvided
+        - Name: netstandard
+          Location: nuget/Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3/netstandard.dll
+          Source:
+            NuGet: Microsoft.NETFramework.ReferenceAssemblies.net472@1.0.3
+            Path: build/.NETFramework/v4.7.2/Facades/netstandard.dll
+          Deploy: OsProvided
       EmbeddedResources: []
   ReferenceAssemblies: []
   EmbeddedResources: []
