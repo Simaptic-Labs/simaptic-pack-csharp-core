@@ -24,7 +24,7 @@ options:
 csharp:
   UnsafeCompile: true
   CompatibleDotNetVersions:
-    - net45
+    - Net45
   Code: |
     using System;
     using System.IO;
@@ -79,7 +79,7 @@ csharp:
       Location: Moriarty\Moriarty\
       Language: CSharp
       CompatibleDotNetVersions:
-        - net45
+        - Net45
       ReferenceAssemblies: []
       EmbeddedResources: []
   ReferenceAssemblies: []
