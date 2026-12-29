@@ -101,7 +101,7 @@ csharp:
   Prebuilt: csharp/prebuilt/RunCoff.exe
   UnsafeCompile: true
   CompatibleDotNetVersions:
-    - net40
+    - Net40
   ReferenceSourceLibraries:
     - Name: CoffLoader
       Description: A tool to run object files, mainly beacon object files (BOF),
@@ -109,7 +109,7 @@ csharp:
       Location: CS_COFFLoader\CoffLoader\
       Language: CSharp
       CompatibleDotNetVersions:
-        - net40
+        - Net40
       ReferenceAssemblies: []
       EmbeddedResources: []
   ReferenceAssemblies: []
