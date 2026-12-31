@@ -5,8 +5,6 @@ from simaptic.server.core.db.base import SessionLocal
 from simaptic.server.core.exceptions import ModuleValidationException
 from simaptic.server.core.module_context import ModuleContext
 from simaptic.server.core.module_models import ModuleResult
-from simaptic.server.utils.option_util import coerce_legacy_value
-
 _PROCESS_FUNCTION_MAP = {
     "asuserw": "0",
     "tokenw": "1",
@@ -80,7 +78,7 @@ class Module:
         if timeout != "120000":
             runascs_args.extend(["-t", timeout])
 
-        if coerce_legacy_value(params.get("ForceProfile", False)):
+        if str(params.get("ForceProfile", False)).lower() in ("true", "1"):
             runascs_args.append("--force-profile")
 
         # ShowWindow: RunasCs hides windows by default via CREATE_NO_WINDOW.
@@ -105,7 +103,13 @@ class Module:
             reference_roots=main_menu.modulesv2.csharp_reference_roots(module),
         )
 
-        filtered_params = {str(i): arg for i, arg in enumerate(runascs_args)}
+        # Base64-encode each arg individually so commas/colons in
+        # passwords or commands survive the beacon's naive JSON parser
+        # (ParseJsonParams splits on raw commas).
+        filtered_params = {
+            str(i): base64.b64encode(arg.encode("utf-8")).decode("utf-8")
+            for i, arg in enumerate(runascs_args)
+        }
 
         param_json = json.dumps(filtered_params)
         base64_json = base64.b64encode(

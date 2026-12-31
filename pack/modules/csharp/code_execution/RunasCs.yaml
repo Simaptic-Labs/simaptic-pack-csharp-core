@@ -113,11 +113,16 @@ csharp:
   Code: |
     using System;
     using System.IO;
+    using System.Text;
 
     public static class Program
     {
         public static void Main(string[] args)
         {
+            string[] decoded = new string[args.Length];
+            for (int i = 0; i < args.Length; i++)
+                decoded[i] = Encoding.UTF8.GetString(Convert.FromBase64String(args[i]));
+
             using (StringWriter sw = new StringWriter())
             {
                 TextWriter origOut = Console.Out;
@@ -126,7 +131,7 @@ csharp:
                 Console.SetError(sw);
                 try
                 {
-                    string result = RunasCsMainClass.RunasCsMain(args);
+                    string result = RunasCsMainClass.RunasCsMain(decoded);
                     sw.Write(result);
                 }
                 catch (Exception ex)

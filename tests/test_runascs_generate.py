@@ -36,21 +36,13 @@ sys.modules["simaptic.server.core.db.base"] = MagicMock()
 sys.modules["simaptic.server.core.exceptions"] = MagicMock()
 sys.modules["simaptic.server.core.module_context"] = MagicMock()
 sys.modules["simaptic.server.core.module_models"] = MagicMock()
-sys.modules["simaptic.server.utils"] = MagicMock()
-sys.modules["simaptic.server.utils.option_util"] = MagicMock()
-
-# Now import the real exceptions and coerce function behavior
+# Now import the real exceptions
 from simaptic.server.core.exceptions import ModuleValidationException
 
 # Make ModuleValidationException behave like a real exception
 ModuleValidationException = type("ModuleValidationException", (Exception,), {})
 sys.modules["simaptic.server.core.exceptions"].ModuleValidationException = (
     ModuleValidationException
-)
-
-# Make coerce_legacy_value pass through values (the real one stringifies bools)
-sys.modules["simaptic.server.utils.option_util"].coerce_legacy_value = (
-    lambda v: str(v).lower() if isinstance(v, bool) else v
 )
 
 # Make ModuleResult a simple container
@@ -87,12 +79,18 @@ def _make_context(params, cred=None):
 
 
 def _decode_args(result):
-    """Extract the RunasCs args from a ModuleResult."""
+    """Extract the RunasCs args from a ModuleResult.
+
+    Each arg value is base64-encoded in the JSON to survive the beacon's
+    naive comma-splitting parser.
+    """
     # data format: "script_file|,base64_json"
     _, b64_json = result.data.split("|,")
     param_dict = json.loads(base64.b64decode(b64_json))
-    # Values in insertion order
-    return list(param_dict.values())
+    return [
+        base64.b64decode(v).decode("utf-8")
+        for v in param_dict.values()
+    ]
 
 
 class TestRunasCsGenerate:
@@ -375,3 +373,111 @@ class TestRunasCsGenerate:
         assert "-t" in args
         assert args[args.index("-t") + 1] == "0"
         assert "--force-profile" in args
+
+    def test_force_profile_false_omits_flag(self):
+        """ForceProfile=False must NOT produce --force-profile."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "admin",
+            "Password": "pass",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert "--force-profile" not in args
+
+    def test_force_profile_string_false_omits_flag(self):
+        """ForceProfile='False' (string) must NOT produce --force-profile."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "admin",
+            "Password": "pass",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": "False",
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert "--force-profile" not in args
+
+    def test_comma_in_password_survives_encoding(self):
+        """Password containing a comma is preserved through base64 encoding."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "admin",
+            "Password": "P@ss,word",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert args[1] == "P@ss,word"
+
+    def test_colon_in_command_survives_encoding(self):
+        """Command containing colons is preserved through base64 encoding."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "admin",
+            "Password": "pass",
+            "Cmd": "C:\\Windows\\System32\\cmd.exe",
+            "Arguments": "/c echo foo:bar,baz",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert args[2] == "C:\\Windows\\System32\\cmd.exe /c echo foo:bar,baz"
