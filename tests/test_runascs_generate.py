@@ -36,10 +36,12 @@ sys.modules["simaptic.server.core.db.base"] = MagicMock()
 sys.modules["simaptic.server.core.exceptions"] = MagicMock()
 sys.modules["simaptic.server.core.module_context"] = MagicMock()
 sys.modules["simaptic.server.core.module_models"] = MagicMock()
+sys.modules["simaptic.server.utils"] = MagicMock()
+sys.modules["simaptic.server.utils.shellcode_compiler"] = MagicMock()
 # Now import the real exceptions
 from simaptic.server.core.exceptions import ModuleValidationException
 
-# Make ModuleValidationException behave like a real exception
+# Make exception classes behave like real exceptions
 ModuleValidationException = type("ModuleValidationException", (Exception,), {})
 sys.modules["simaptic.server.core.exceptions"].ModuleValidationException = (
     ModuleValidationException
@@ -225,8 +227,35 @@ class TestRunasCsGenerate:
         assert args[1] == ""  # empty password passed through
         assert args[2] == "cmd.exe"
 
-    def test_missing_domain_rejected(self):
-        """Missing Domain raises ModuleValidationException."""
+    def test_missing_username_rejected(self):
+        """Missing UserName raises ModuleValidationException."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "",
+            "Password": "pass",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            with pytest.raises(
+                ModuleValidationException, match="UserName is required"
+            ):
+                runascs_module.Module.generate(_make_context(params))
+
+    def test_empty_domain_allowed(self):
+        """Empty Domain is valid — RunasCs defaults to local machine."""
         params = {
             "Credentials": "Manual",
             "CredID": "",
@@ -247,10 +276,11 @@ class TestRunasCsGenerate:
             "SessionLocal",
             MagicMock,
         ):
-            with pytest.raises(
-                ModuleValidationException, match="Domain and UserName"
-            ):
-                runascs_module.Module.generate(_make_context(params))
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert args[0] == "admin"
+        assert "-d" not in args
 
     def test_process_function_mapping(self):
         """ProcessFunction 'LogonW' maps to '-f 2', 'TokenW' to '-f 1', etc."""
@@ -481,3 +511,103 @@ class TestRunasCsGenerate:
 
         args = _decode_args(result)
         assert args[2] == "C:\\Windows\\System32\\cmd.exe /c echo foo:bar,baz"
+
+
+class TestRunasCsListenerMode:
+    """Tests for Listener mode — shellcode injection as the target user."""
+
+    _BASE_PARAMS = {
+        "Credentials": "Manual",
+        "CredID": "",
+        "Domain": "CORPA",
+        "UserName": "admin",
+        "Password": "P@ssw0rd",
+        "Mode": "Listener",
+        "Cmd": "cmd.exe",
+        "Arguments": "",
+        "ProcessFunction": "auto",
+        "LogonType": "2",
+        "ForceProfile": False,
+        "ShowWindow": False,
+        "Timeout": "120000",
+        "Listener": "http",
+        "Language": "powershell",
+        "ProcessName": "notepad.exe",
+    }
+
+    def test_listener_generates_inject_args(self):
+        """Listener mode produces --inject marker with creds and shellcode."""
+        params = dict(self._BASE_PARAMS)
+        ctx = _make_context(params)
+        fake_sc = b"\xcc\x90\x90\x90"
+        sys.modules[
+            "simaptic.server.utils.shellcode_compiler"
+        ].generate_pic_shellcode = MagicMock(return_value=fake_sc)
+        # Re-import to pick up the mock
+        import importlib
+        importlib.reload(runascs_module)
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(ctx)
+
+        args = _decode_args(result)
+        assert args[0] == "--inject"
+        assert args[1] == "admin"
+        assert args[2] == "P@ssw0rd"
+        assert args[3] == "CORPA"
+        assert args[4] == "notepad.exe"
+        # args[5] is base64 shellcode — decode and check raw bytes
+        sc_decoded = base64.b64decode(args[5])
+        assert sc_decoded == fake_sc
+
+    def test_listener_custom_process_name(self):
+        """ProcessName option controls the sacrificial process."""
+        params = dict(self._BASE_PARAMS, ProcessName="svchost.exe")
+        ctx = _make_context(params)
+        sys.modules[
+            "simaptic.server.utils.shellcode_compiler"
+        ].generate_pic_shellcode = MagicMock(return_value=b"\xcc")
+        import importlib
+        importlib.reload(runascs_module)
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(ctx)
+
+        args = _decode_args(result)
+        assert args[4] == "svchost.exe"
+
+    def test_listener_missing_listener_rejected(self):
+        """Mode=Listener with empty Listener raises ModuleValidationException."""
+        params = dict(self._BASE_PARAMS, Listener="")
+        ctx = _make_context(params)
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            with pytest.raises(ModuleValidationException, match="Listener is required"):
+                runascs_module.Module.generate(ctx)
+
+    def test_command_mode_uses_cmd(self):
+        """When Mode is Command, Cmd and Arguments are used normally."""
+        params = dict(self._BASE_PARAMS, Mode="Command", Listener="", Cmd="whoami", Arguments="/priv")
+        ctx = _make_context(params)
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(ctx)
+
+        args = _decode_args(result)
+        assert args[2] == "whoami /priv"
