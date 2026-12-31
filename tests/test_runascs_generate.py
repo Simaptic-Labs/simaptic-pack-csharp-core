@@ -1,0 +1,377 @@
+"""Tests for the RunasCs module generate logic.
+
+These tests exercise the credential resolution and argument building in
+RunasCs.py by mocking the framework objects (ModuleContext, main_menu,
+dotnet_compiler) that aren't available outside a running server.
+"""
+
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import json
+import base64
+import pytest
+import sys
+import os
+
+# Add the pack modules to the path so we can import RunasCs
+sys.path.insert(
+    0,
+    os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "pack",
+        "modules",
+        "csharp",
+        "code_execution",
+    ),
+)
+
+# We need to mock the simaptic imports before importing the module
+sys.modules["simaptic"] = MagicMock()
+sys.modules["simaptic.server"] = MagicMock()
+sys.modules["simaptic.server.core"] = MagicMock()
+sys.modules["simaptic.server.core.db"] = MagicMock()
+sys.modules["simaptic.server.core.db.base"] = MagicMock()
+sys.modules["simaptic.server.core.exceptions"] = MagicMock()
+sys.modules["simaptic.server.core.module_context"] = MagicMock()
+sys.modules["simaptic.server.core.module_models"] = MagicMock()
+sys.modules["simaptic.server.utils"] = MagicMock()
+sys.modules["simaptic.server.utils.option_util"] = MagicMock()
+
+# Now import the real exceptions and coerce function behavior
+from simaptic.server.core.exceptions import ModuleValidationException
+
+# Make ModuleValidationException behave like a real exception
+ModuleValidationException = type("ModuleValidationException", (Exception,), {})
+sys.modules["simaptic.server.core.exceptions"].ModuleValidationException = (
+    ModuleValidationException
+)
+
+# Make coerce_legacy_value pass through values (the real one stringifies bools)
+sys.modules["simaptic.server.utils.option_util"].coerce_legacy_value = (
+    lambda v: str(v).lower() if isinstance(v, bool) else v
+)
+
+# Make ModuleResult a simple container
+ModuleResult = type("ModuleResult", (), {"__init__": lambda self, **kw: self.__dict__.update(kw)})
+sys.modules["simaptic.server.core.module_models"].ModuleResult = ModuleResult
+
+import RunasCs as runascs_module
+
+
+def _make_context(params, cred=None):
+    """Build a minimal ModuleContext mock with the given params."""
+    main_menu = MagicMock()
+    main_menu.dotnet_compiler.compile_task.return_value = "/tmp/fake_assembly.dll"
+    main_menu.modulesv2.csharp_source_roots.return_value = []
+    main_menu.modulesv2.csharp_reference_roots.return_value = []
+
+    if cred is not None:
+        main_menu.credentialsv2.get_by_id.return_value = cred
+    else:
+        main_menu.credentialsv2.get_by_id.return_value = None
+
+    module = MagicMock()
+    module.compiler_yaml = "fake_yaml"
+    module.name = "RunasCs"
+
+    context = MagicMock()
+    context.main_menu = main_menu
+    context.params = params
+    context.module = module
+    context.obfuscate = False
+    context.beacon_language = "csharp"
+
+    return context
+
+
+def _decode_args(result):
+    """Extract the RunasCs args from a ModuleResult."""
+    # data format: "script_file|,base64_json"
+    _, b64_json = result.data.split("|,")
+    param_dict = json.loads(base64.b64decode(b64_json))
+    # Values in insertion order
+    return list(param_dict.values())
+
+
+class TestRunasCsGenerate:
+    def test_manual_credentials(self):
+        """Manual Domain + UserName + Password produces valid RunasCs args."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "admin",
+            "Password": "P@ssw0rd",
+            "Cmd": "whoami",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert args[0] == "admin"
+        assert args[1] == "P@ssw0rd"
+        assert args[2] == "whoami"
+        assert "-d" in args
+        assert args[args.index("-d") + 1] == "CORPA"
+
+    def test_credid_resolution(self):
+        """CredID resolves to plaintext cred and populates args."""
+        cred = SimpleNamespace(
+            credtype="plaintext",
+            domain="TESTDOM",
+            username="svc_account",
+            password="Secret123",
+        )
+        params = {
+            "Credentials": "CredID",
+            "CredID": "42",
+            "Domain": "",
+            "UserName": "",
+            "Password": "",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(
+                _make_context(params, cred=cred)
+            )
+
+        args = _decode_args(result)
+        assert args[0] == "svc_account"
+        assert args[1] == "Secret123"
+        assert "-d" in args
+        assert args[args.index("-d") + 1] == "TESTDOM"
+
+    def test_credid_non_plaintext_rejected(self):
+        """CredID pointing to an NTLM hash raises ModuleValidationException."""
+        cred = SimpleNamespace(
+            credtype="hash",
+            domain="CORPA",
+            username="admin",
+            password="aad3b435b51404ee:",
+        )
+        params = {
+            "Credentials": "CredID",
+            "CredID": "99",
+            "Domain": "",
+            "UserName": "",
+            "Password": "",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            with pytest.raises(ModuleValidationException, match="plaintext"):
+                runascs_module.Module.generate(
+                    _make_context(params, cred=cred)
+                )
+
+    def test_empty_password_allowed(self):
+        """Empty password string is passed through, not rejected as missing."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "guest",
+            "Password": "",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert args[0] == "guest"
+        assert args[1] == ""  # empty password passed through
+        assert args[2] == "cmd.exe"
+
+    def test_missing_domain_rejected(self):
+        """Missing Domain raises ModuleValidationException."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "",
+            "UserName": "admin",
+            "Password": "pass",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            with pytest.raises(
+                ModuleValidationException, match="Domain and UserName"
+            ):
+                runascs_module.Module.generate(_make_context(params))
+
+    def test_process_function_mapping(self):
+        """ProcessFunction 'LogonW' maps to '-f 2', 'TokenW' to '-f 1', etc."""
+        for func_name, expected_flag in [
+            ("LogonW", "2"),
+            ("TokenW", "1"),
+            ("AsUserW", "0"),
+        ]:
+            params = {
+                "Credentials": "Manual",
+                "CredID": "",
+                "Domain": "CORPA",
+                "UserName": "admin",
+                "Password": "pass",
+                "Cmd": "cmd.exe",
+                "Arguments": "",
+                "ProcessFunction": func_name,
+                "LogonType": "2",
+                "ForceProfile": False,
+                "ShowWindow": False,
+                "Timeout": "120000",
+            }
+
+            with patch.object(
+                sys.modules["simaptic.server.core.db.base"],
+                "SessionLocal",
+                MagicMock,
+            ):
+                result = runascs_module.Module.generate(
+                    _make_context(params)
+                )
+
+            args = _decode_args(result)
+            assert "-f" in args, f"Expected -f flag for {func_name}"
+            assert (
+                args[args.index("-f") + 1] == expected_flag
+            ), f"{func_name} should map to {expected_flag}"
+
+    def test_invalid_process_function_rejected(self):
+        """Invalid ProcessFunction value raises ModuleValidationException."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "admin",
+            "Password": "pass",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "InvalidFunc",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            with pytest.raises(
+                ModuleValidationException, match="Invalid ProcessFunction"
+            ):
+                runascs_module.Module.generate(_make_context(params))
+
+    def test_arguments_appended_to_cmd(self):
+        """Arguments are appended to Cmd in the positional arg."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "admin",
+            "Password": "pass",
+            "Cmd": "cmd.exe",
+            "Arguments": "/c whoami",
+            "ProcessFunction": "auto",
+            "LogonType": "2",
+            "ForceProfile": False,
+            "ShowWindow": False,
+            "Timeout": "120000",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert args[2] == "cmd.exe /c whoami"
+
+    def test_logon_type_and_timeout_flags(self):
+        """Non-default LogonType and Timeout produce the correct flags."""
+        params = {
+            "Credentials": "Manual",
+            "CredID": "",
+            "Domain": "CORPA",
+            "UserName": "admin",
+            "Password": "pass",
+            "Cmd": "cmd.exe",
+            "Arguments": "",
+            "ProcessFunction": "auto",
+            "LogonType": "9",
+            "ForceProfile": True,
+            "ShowWindow": False,
+            "Timeout": "0",
+        }
+
+        with patch.object(
+            sys.modules["simaptic.server.core.db.base"],
+            "SessionLocal",
+            MagicMock,
+        ):
+            result = runascs_module.Module.generate(_make_context(params))
+
+        args = _decode_args(result)
+        assert "-l" in args
+        assert args[args.index("-l") + 1] == "9"
+        assert "-t" in args
+        assert args[args.index("-t") + 1] == "0"
+        assert "--force-profile" in args
